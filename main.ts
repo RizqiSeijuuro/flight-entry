@@ -32,6 +32,9 @@ if (existsSync(sourceScreenshots)) {
 // These caps mirror best-flight-game-20261126-0057's own gate.json, unmodified: this
 // script is meant to fail locally exactly where the real scorer's gate would.
 const GATE_CAPS = {
+  // Keep this literal in sync with the bounty's gate.json by hand: buildDossier only
+  // enforces whatever caps it is given, so a stale cap here would pass locally and
+  // still fail the real scorer.
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
