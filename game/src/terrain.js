@@ -78,9 +78,13 @@ export function drawGrid(ctx, viewport, camera, palette, world, aircraft) {
   // Longitudinal lines (run with the flight path, converge toward the horizon).
   for (let i = -world.GRID_HALF_WIDTH; i <= world.GRID_HALF_WIDTH; i++) {
     const lineX = baseX + i * spacing;
-    const nearPt = projectPoint(camera, viewport, lineX, 0, Math.max(aircraft.z - spacing * 2, 0));
-    const farPt = projectPoint(camera, viewport, lineX, 0, aircraft.z + world.RENDER_DISTANCE);
-    if (!nearPt.visible && !farPt.visible) continue;
+    // Anchor the near endpoint just ahead of the camera (not the aircraft): the camera
+    // trails the aircraft by only ~26m, so a point a fixed 240m behind the aircraft was
+    // almost always behind the camera too (and so always invisible, or - before the
+    // visibility fix above - drawn as a degenerate line from a discarded (0,0) point).
+    const nearPt = projectPoint(camera, viewport, lineX, 0, camera.z + 5);
+    const farPt = projectPoint(camera, viewport, lineX, 0, camera.z + world.RENDER_DISTANCE);
+    if (!nearPt.visible || !farPt.visible) continue;
     const fog = fogAmount(nearPt.depth, world.FOG_NEAR, world.FOG_FAR);
     ctx.strokeStyle = withAlpha(palette.gridLine, 0.65 * (1 - fog) + 0.05);
     ctx.beginPath();
@@ -200,7 +204,7 @@ function drawTree(ctx, viewport, camera, palette, world, tree) {
   if (!base.visible) return;
   const fog = fogAmount(base.depth, world.FOG_NEAR, world.FOG_FAR * 0.6);
   if (fog >= 0.95) return;
-  const height = tree.h * base.scale * 420;
+  const height = tree.h * base.scale;
   const width = height * 0.6;
   if (height < 2) return;
   ctx.fillStyle = withAlpha(palette.tree, 1 - fog);
